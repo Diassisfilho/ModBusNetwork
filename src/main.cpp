@@ -1,18 +1,53 @@
+/*
+ * MODBUS MASTER (Arduino MEGA)
+ * Biblioteca: ModbusRTU por Emelianov
+ */
 #include <Arduino.h>
+#include <ModbusRTU.h>
+
+ModbusRTU mb;
+
+// Variável para callback (necessária para funcionamento assíncrono da biblioteca)
+bool cb(Modbus::ResultCode event, uint16_t transactionId, void* data) { 
+  if (event != Modbus::EX_SUCCESS) {
+    Serial.print("Erro Modbus: 0x");
+    Serial.println(event, HEX);
+  }
+  return true;
+}
 
 void setup() {
-  Serial.begin(9600);   // Para o computador (Monitor Serial)
-  Serial1.begin(9600);  // Para o módulo HW-0519 (Pinos 18 e 19)
+  Serial.begin(9600);   // Monitor Serial USB
+  Serial1.begin(9600);  // Porta para o módulo HW-0519
   
-  Serial.println("Mega pronto para receber via HW-0519...");
+  // Inicia Modbus na Serial1
+  // Sem pino DE/RE pois o HW-0519 é automático
+  mb.begin(&Serial1);
+  
+  // Define como Mestre
+  mb.master();
+  
+  Serial.println("Modbus Mestre Iniciado. Lendo Escravo 1...");
 }
 
 void loop() {
-  if (Serial1.available()) {
-    // Lê o byte que chegou do módulo
-    char c = Serial1.read();
-    
-    // Mostra no monitor serial
-    Serial.write(c);
+  mb.task();
+  delay(1000);
+
+  uint16_t dados[1];
+  
+  // Solicita leitura
+  Serial.print("Solicitando leitura... ");
+  // ID 1, Endereço 0, Buffer dados, 1 registrador
+  mb.readHreg(1, 0, dados, 1, cb); 
+  
+  // Roda a tarefa do modbus até receber a resposta ou dar timeout
+  unsigned long start = millis();
+  while(mb.slave()){ // Enquanto estiver ocupado com a transação
+      mb.task();
+      if (millis() - start > 1000) break; // Timeout de segurança
   }
+  
+  Serial.print("Valor: ");
+  Serial.println(dados[0]);
 }
