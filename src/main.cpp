@@ -34,20 +34,34 @@ void loop() {
   mb.task();
   delay(1000);
 
-  uint16_t dados[1];
+  uint16_t dadosID1[1];
+  uint16_t dadosID2[1];
   
   // Solicita leitura
-  Serial.print("Solicitando leitura... ");
+  Serial.println("Solicitando leitura... ");
   // ID 1, Endereço 0, Buffer dados, 1 registrador
-  mb.readHreg(1, 0, dados, 1, cb); 
+  mb.readHreg(1, 1, dadosID1, 1, cb); 
   
   // Roda a tarefa do modbus até receber a resposta ou dar timeout
   unsigned long start = millis();
   while(mb.slave()){ // Enquanto estiver ocupado com a transação
-      mb.task();
-      if (millis() - start > 1000) break; // Timeout de segurança
+    mb.task();
+    if (millis() - start > 1000) break; // Timeout de segurança
   }
   
-  Serial.print("Valor: ");
-  Serial.println(dados[0]);
+  Serial.print("Valor ID 1: ");
+  Serial.println(dadosID1[0]);
+  
+  // ID 2, Endereço 1, Buffer dados, 1 registrador
+  mb.readHreg(2, 2, dadosID2, 1, cb); 
+  
+  // Roda a tarefa do modbus até receber a resposta ou dar timeout
+  unsigned long start2 = millis();
+  while(mb.slave()){ // Enquanto estiver ocupado com a transação
+    mb.task();
+    if (millis() - start2 > 1000) break; // Timeout de segurança
+  }
+
+  Serial.print("Valor ID 2: ");
+  Serial.println(dadosID2[0]);
 }
